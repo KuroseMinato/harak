@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#081c22">
+<title>冬夜八音盒 · The Noël Observatory</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081b20;color:#efe7cd;font-family:"Microsoft YaHei",sans-serif}main{position:relative;isolation:isolate;min-height:100svh;overflow:hidden;background:radial-gradient(ellipse at 72% 48%,#1b3b3d 0%,#10292e 33%,#091d23 70%)}main:after{content:"";position:absolute;inset:15px;border:1px solid #c8b58133;pointer-events:none;z-index:4}header,footer{position:relative;z-index:2;display:flex;justify-content:space-between;align-items:center;margin:0 5.5vw;color:#d1c6a6;font:11px/1.5 Georgia,serif;letter-spacing:2.3px}header{padding-top:36px}header b{font-size:19px;color:#e8bd74;margin-right:8px}footer{padding-bottom:34px;letter-spacing:1px}article{position:relative;z-index:2;margin-left:9vw;width:34%;pointer-events:none}section{min-height:calc(100svh - 118px);display:flex;align-items:center}.over{color:#dbbf84;font:italic 19px Georgia,serif}h1{font:normal clamp(40px,4.9vw,84px)/1.23 "Songti SC",SimSun,serif;letter-spacing:.04em;margin:22px 0}p{font-size:14px;line-height:2;color:#c1cfc8;letter-spacing:.08em}button{cursor:pointer;pointer-events:auto;font:inherit}.play{margin-top:18px;background:#dfbc80;color:#142829;border:1px solid #edcf96;padding:14px 24px;border-radius:30px;letter-spacing:2px}.play:hover{background:#f2d6a5}button:focus-visible{outline:3px solid white;outline-offset:5px}#scene{position:absolute;right:1%;top:7%;height:85%;width:62%;touch-action:manipulation}#tune{font:italic 15px Georgia,serif;color:#cdbf9f;margin-top:21px}.key{position:absolute;padding:0;border-radius:100%;width:38px;height:38px;border:0;background:transparent;color:transparent;transform:translate(-50%,-50%)}canvas{width:100%;height:100%;display:block}#stars{position:absolute;inset:0}.sr{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+@media(max-width:700px){main{display:flex;flex-direction:column}header{padding-top:29px}header,footer{margin:0 8%;font-size:9px;letter-spacing:1px}section{min-height:0;display:flex;flex-direction:column;flex:1}article{margin:24px 0 0;width:85%;text-align:center}.over{font-size:15px}h1{font-size:38px;margin:8px 0}p{font-size:12px;margin:5px 0}.play{padding:10px 20px;margin-top:8px}#tune{margin:10px 0 0;font-size:13px}#scene{position:relative;inset:auto;width:100%;height:clamp(325px,52svh,540px);margin:auto}footer{padding:8px 0 26px}}
+</style>
+<main><header><span><b>✧</b> NOËL OBSERVATORY</span><span>DEC · 25</span></header><section><article><div class="over">A winter nocturne</div><h1>冬夜八音盒</h1><p>轻点枝头的金星，弹出你的圣诞旋律。<br>也可以让整棵树，为你奏一曲。</p><button class="play" id="play" aria-pressed="false">▷　播放八音盒</button><div id="tune">Jingle Bells · 铃儿响叮当</div></article><div id="scene"><canvas aria-hidden="true"></canvas><div id="stars" role="group" aria-label="圣诞树的七颗音符星"></div></div></section><footer><span>❅　冬夜星图</span><span>Merry Christmas</span></footer><span class="sr" id="status" aria-live="polite"></span></main>
+<script>
+'use strict';
+const scene=document.querySelector('#scene'), canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const plate=document.createElement('canvas'), art=plate.getContext('2d');
+const play=document.querySelector('#play'),statusText=document.querySelector('#status');
+const notes=[[246,201,523.25,'哆'],[292,244,587.33,'来'],[208,279,659.25,'咪'],[315,312,698.46,'发'],[179,345,783.99,'嗦'],[281,373,880,'拉'],[342,404,987.77,'西']];
+const flashes=notes.map(()=>-10000), buttons=[];
+let width,height,scale,left,topOffset,dpr,audio,timer=null,running=false,frame=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function randGenerator(seed){return ()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296}}
+function line(g,x,y,u,v,color,weight=1){g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle=color;g.lineWidth=weight;g.stroke()}
+function star(g,x,y,r,color){g.beginPath();for(let i=0;i<8;i++){let a=i*Math.PI/4,s=i%2?r*.23:r;let u=x+Math.cos(a)*s,v=y+Math.sin(a)*s;i?g.lineTo(u,v):g.moveTo(u,v)}g.closePath();g.fillStyle=color;g.fill()}
+function drawPlate(){
+ const g=art,rand=randGenerator(2512);
+ for(let i=0;i<270;i++){let x=rand()*520,y=rand()*520;star(g,x,y,rand()*1.3+.3,'#c8d6cc88')}
+ for(let r of [198,204]){g.beginPath();g.arc(260,265,r,0,Math.PI*2);g.lineWidth=.65;g.strokeStyle='#b6a27266';g.stroke()}
+ for(let i=0;i<120;i++){let a=i*Math.PI/60,l=i%10===0?9:i%5===0?5:2;line(g,260+198*Math.cos(a),265+198*Math.sin(a),260+(198-l)*Math.cos(a),265+(198-l)*Math.sin(a),'#c1ad787a',.6)}
+ g.fillStyle='#bba67d';g.textAlign='center';g.font='italic 11px Georgia';g.fillText('Polaris',260,48);
+ line(g,260,445,260,112,'#8a7755',4);
+ // Each bough carries smaller sprays, with paired needles along every spray.
+ for(let row=38;row>=0;row--){let t=row/38,y=119+t*293;
+ for(let side of [-1,1]){let length=(9+132*Math.pow(t,.86))*(.81+.19*rand()),rise=length*(.08+rand()*.19);
+ let bend=p=>y+Math.sin(p*Math.PI)*length*.12+rise*p;
+ for(let k=1;k<=25;k++){let p=k/25,prev=(k-1)/25,x=260+side*p*length,by=bend(p);line(g,260+side*prev*length,bend(prev),x,by,'#8d9873',.8);
+ let size=(3+length*.19)*(1-p*.55)*(.6+rand()*.7),dx=size*(.55+rand()*.45),dy=size*(.45+rand()*.6);
+ for(let j=0;j<8;j++){let f=j/8,n=(1-f)*size*.40+1,bx=x+side*dx*f,vy=by-dy*f;
+ line(g,bx,vy,bx+side*n*.14,vy-n,'#91af94',.75);line(g,bx,vy,bx+side*n,vy-n*.12,'#578d7b',.8)}
+ line(g,x,by,x+side*dx,by-dy,'#a4ba92',.7)
+ }}}
+ for(let i=0;i<165;i++){let p=i/164,a=p*23,x=260+Math.sin(a)*(7+p*113),y=134+p*265+Math.cos(a)*7;
+ star(g,x,y,i%7===0?2.9:1.1,i%7===0?'#ffe3a4':'#ceaa68')}
+ const halo=g.createRadialGradient(260,107,1,260,107,43);halo.addColorStop(0,'#ffd58388');halo.addColorStop(1,'#ffd58300');g.fillStyle=halo;g.fillRect(217,64,86,86);star(g,260,107,20,'#ffe3a4');
+ g.font='11px Georgia';g.fillStyle='#c7b78f';g.fillText('✧',260,468);
+}
+function resize(){width=scene.clientWidth;height=scene.clientHeight;dpr=Math.min(devicePixelRatio||1,2);scale=Math.min(width/520,height/520);left=(width-520*scale)/2;topOffset=(height-520*scale)/2;
+ canvas.width=plate.width=Math.round(width*dpr);canvas.height=plate.height=Math.round(height*dpr);art.setTransform(dpr*scale,0,0,dpr*scale,dpr*left,dpr*topOffset);drawPlate();
+ buttons.forEach((b,i)=>{b.style.left=(left+notes[i][0]*scale)+'px';b.style.top=(topOffset+notes[i][1]*scale)+'px'});paint(performance.now())}
+function paint(now){ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(plate,0,0);ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*left,dpr*topOffset);
+ notes.forEach(([x,y],i)=>{let glow=Math.max(0,1-(now-flashes[i])/850);ctx.shadowColor='#ffcb71';ctx.shadowBlur=8+glow*20;star(ctx,x,y,6+glow*5,'#ffe1a1');ctx.shadowBlur=0;ctx.beginPath();ctx.arc(x,y,9+glow*6,0,Math.PI*2);ctx.strokeStyle='#efd49c99';ctx.lineWidth=.7;ctx.stroke()});
+ if(!reduced.matches){for(let i=0;i<40;i++){let y=(i*71+now*.009*(1+i%3))%520,x=(i*97+9*Math.sin(y*.017+i))%520;star(ctx,x,y,i%5===0?1.8:.9,'#e8edda99')}}}
+function animate(now){paint(now);frame=requestAnimationFrame(animate)}
+function sound(i){flashes[i]=performance.now();const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime;osc.type='sine';osc.frequency.value=notes[i][2];gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.21,t+.012);gain.gain.exponentialRampToValueAtTime(.0001,t+1.45);osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+1.5)}
+async function ready(){try{audio??=new (window.AudioContext||window.webkitAudioContext)();await audio.resume();return true}catch{statusText.textContent='当前浏览器无法播放声音';document.querySelector('#tune').textContent=statusText.textContent;return false}}
+notes.forEach((n,i)=>{const b=document.createElement('button');b.className='key';b.title='弹奏 · '+n[3];b.setAttribute('aria-label',b.title);b.onclick=async()=>{if(await ready())sound(i)};document.querySelector('#stars').append(b);buttons.push(b)});
+const melody=[[2,1],[2,1],[2,2],[2,1],[2,1],[2,2],[2,1],[4,1],[0,1.5],[1,.5],[2,4],[3,1],[3,1],[3,1.5],[3,.5],[3,1],[2,1],[2,1],[2,.5],[2,.5],[2,1],[1,1],[1,1],[2,1],[1,2],[4,2],[2,1],[2,1],[2,2],[2,1],[2,1],[2,2],[2,1],[4,1],[0,1.5],[1,.5],[2,4],[3,1],[3,1],[3,1.5],[3,.5],[3,1],[2,1],[2,1],[2,.5],[2,.5],[4,1],[4,1],[3,1],[1,1],[0,4]];
+function stop(){running=false;clearTimeout(timer);play.textContent='▷　播放八音盒';play.setAttribute('aria-pressed','false')}
+play.onclick=async()=>{if(running){stop();return}running=true;if(!await ready()){stop();return}if(!running)return;play.textContent='□　停止播放';play.setAttribute('aria-pressed','true');let k=0;function next(){if(k===melody.length){stop();return}const [i,beats]=melody[k++];sound(i);timer=setTimeout(next,beats*280)}next()};
+new ResizeObserver(resize).observe(scene);resize();frame=requestAnimationFrame(animate);
+document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frame);if(document.hidden)stop();else frame=requestAnimationFrame(animate)});
+</script></html>
